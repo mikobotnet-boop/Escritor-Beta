@@ -10,8 +10,17 @@ const demoChapters: Chapter[] = [
   { id: 'chapter-4', projectId, title: 'Flujos del camino incompletos', order: 4, updatedAt: now, content: '' },
   { id: 'chapter-5', projectId, title: 'La casa asagi', order: 5, updatedAt: now, content: '' },
 ];
+const SEED_FLAG = 'escritor-beta-seeded';
+function wasSeeded(): boolean {
+  try { return localStorage.getItem(SEED_FLAG) === '1'; } catch { return false; }
+}
+function markSeeded(): void {
+  try { localStorage.setItem(SEED_FLAG, '1'); } catch { /* almacenamiento no disponible */ }
+}
 export async function seedDatabase(): Promise<void> {
-  if ((await database.getProjects()).length) return;
+  if (wasSeeded()) return;
+  if ((await database.getProjects()).length) { markSeeded(); return; }
   await database.saveProject(demoProject);
   for (const chapter of demoChapters) await database.saveChapter(chapter);
+  markSeeded();
 }

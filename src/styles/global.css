@@ -71,4 +71,4 @@ button { color: inherit; }
 .menu-action { width: 100%; display: block; text-align: left; padding: 15px 4px; background: none; border: 0; color: var(--text); }
 .menu-action.danger { color: #e18a8a; }
 @media (max-width: 360px) { .screen { padding-left: 18px; padding-right: 18px; } .project-label { font-size: 15px; padding-left: 12px; } .fab { right: 16px; min-height: 68px; border-radius: 22px; } }
-@media (min-width: 700px) { body { max-width: 480px; margin: 0 auto; border-left: 1px solid #252a2e; border-right: 1px solid #252a2e; } }
+@media (min-width: 700px) { body { max-width: 480px; margin: 0 auto; border-left: 1px solid #252a2e; border-right: 1px solid #252a2e; } .fab { right: calc(50% - 240px + 27px); } .reader-toolbar { left: calc(50% - 240px + 67px); right: calc(50% - 240px + 10px); } }

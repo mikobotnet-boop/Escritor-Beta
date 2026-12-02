@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { database } from './services/database';
+import { database, newId } from './services/database';
 import { seedDatabase } from './services/seed';
 import type { Chapter, Project, Screen, ViewMode } from './types/models';
 import { Library } from './pages/Library';
@@ -23,11 +23,15 @@ export default function App() {
   const [projectName, setProjectName] = useState('');
   const [chapterName, setChapterName] = useState('');
   const [ready, setReady] = useState(false);
+  const [initError, setInitError] = useState(false);
+  const [settingsFrom, setSettingsFrom] = useState<Screen>('library');
 
+  const nextOrder = () => Math.max(0, ...chapters.map((item) => item.order)) + 1;
+  function openSettings(from: Screen) { setSettingsFrom(from); setScreen('settings'); }
   async function refreshProjects() { setProjects((await database.getProjects()).sort((a, b) => b.createdAt - a.createdAt)); }
   async function refreshChapters(projectId: string) { setChapters((await database.getChapters(projectId)).sort((a, b) => a.order - b.order)); }
 
-  useEffect(() => { seedDatabase().then(refreshProjects).then(() => setReady(true)).catch((error: unknown) => console.error('No se pudo inicializar IndexedDB', error)); }, []);
+  useEffect(() => { seedDatabase().then(refreshProjects).then(() => setReady(true)).catch((error: unknown) => { console.error('No se pudo inicializar IndexedDB', error); setInitError(true); }); }, []);
 
   async function openProject(project: Project) {
     setActiveProject(project);
@@ -39,7 +43,7 @@ export default function App() {
     event.preventDefault();
     const title = projectName.trim();
     if (!title) return;
-    const project: Project = { id: crypto.randomUUID(), title, description: '', createdAt: Date.now(), updatedAt: Date.now() };
+    const project: Project = { id: newId(), title, description: '', createdAt: Date.now(), updatedAt: Date.now() };
     await database.saveProject(project);
     setProjectName(''); setModal(null); await refreshProjects(); await openProject(project);
   }
@@ -54,7 +58,7 @@ export default function App() {
   async function createChapter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!activeProject || !chapterName.trim()) return;
-    const chapter: Chapter = { id: crypto.randomUUID(), projectId: activeProject.id, title: chapterName.trim(), content: '', order: chapters.length + 1, updatedAt: Date.now() };
+    const chapter: Chapter = { id: newId(), projectId: activeProject.id, title: chapterName.trim(), content: '', order: nextOrder(), updatedAt: Date.now() };
     await database.saveChapter(chapter); setChapterName(''); setModal(null); await refreshChapters(activeProject.id);
   }
   async function saveChapter(chapter: Chapter) {
@@ -63,8 +67,7 @@ export default function App() {
     setScreen('project');
   }
   async function deleteProject(project: Project) {
-    for (const chapter of await database.getChapters(project.id)) await database.deleteChapter(chapter.id);
-    await database.deleteProject(project.id); setModal(null); setMenuProject(null);
+    await database.deleteProjectWithChapters(project.id); setModal(null); setMenuProject(null);
     if (activeProject?.id === project.id) { setActiveProject(null); setActiveChapter(null); setScreen('library'); }
     await refreshProjects();
   }
@@ -74,14 +77,14 @@ export default function App() {
     if (activeProject) await refreshChapters(activeProject.id);
   }
   const selectedChapter = useMemo(() => activeChapter ?? chapters[0] ?? null, [activeChapter, chapters]);
-  if (!ready) return <main className="loading-screen"><img src="./icons/icon.svg" alt="" /><span>Escritor Beta</span></main>;
+  if (!ready) return <main className="loading-screen"><img src="./icons/icon.svg" alt="" /><span>{initError ? 'No se pudo abrir el almacenamiento local de este dispositivo.' : 'Escritor Beta'}</span></main>;
 
   return <>
     {screen === 'library' && <Library projects={projects} view={view} setView={setView} onOpen={openProject} onAdd={() => setModal('project')} onMenu={(project) => { setMenuProject(project); setModal('project-menu'); }} />}
-    {screen === 'project' && activeProject && <ProjectPage project={activeProject} chapters={chapters} onBack={() => setScreen('library')} onRead={(chapter) => { setActiveChapter(chapter); setScreen('reader'); }} onEdit={(chapter) => { setActiveChapter(chapter ?? { id: crypto.randomUUID(), projectId: activeProject.id, title: '', content: '', order: chapters.length + 1, updatedAt: Date.now() }); setScreen('editor'); }} onAdd={() => setModal('chapter')} onMenu={(chapter) => { setMenuChapter(chapter); setModal('chapter-menu'); }} onSettings={() => setScreen('settings')} />}
-    {screen === 'reader' && activeProject && selectedChapter && <Reader project={activeProject} chapters={chapters} chapter={selectedChapter} onBack={() => setScreen('project')} onSettings={() => setScreen('settings')} onSelect={setActiveChapter} />}
+    {screen === 'project' && activeProject && <ProjectPage project={activeProject} chapters={chapters} onBack={() => setScreen('library')} onRead={(chapter) => { setActiveChapter(chapter); setScreen('reader'); }} onEdit={(chapter) => { setActiveChapter(chapter ?? { id: newId(), projectId: activeProject.id, title: '', content: '', order: nextOrder(), updatedAt: Date.now() }); setScreen('editor'); }} onAdd={() => setModal('chapter')} onMenu={(chapter) => { setMenuChapter(chapter); setModal('chapter-menu'); }} onSettings={() => openSettings('project')} />}
+    {screen === 'reader' && activeProject && selectedChapter && <Reader project={activeProject} chapters={chapters} chapter={selectedChapter} onBack={() => setScreen('project')} onSettings={() => openSettings('reader')} onSelect={setActiveChapter} />}
     {screen === 'editor' && activeChapter && <Editor chapter={activeChapter} onBack={() => setScreen('project')} onSave={saveChapter} />}
-    {screen === 'settings' && <Settings onBack={() => setScreen(activeChapter ? 'reader' : activeProject ? 'project' : 'library')} />}
+    {screen === 'settings' && <Settings onBack={() => setScreen(settingsFrom)} />}
     {modal === 'project' && <Modal title="Nuevo proyecto" onClose={() => setModal(null)} onSubmit={createProject}><label className="field-label">Nombre del proyecto<input autoFocus value={projectName} onChange={(event) => setProjectName(event.target.value)} placeholder="Título de tu novela" required /></label><button className="primary-action" type="submit">Crear proyecto</button></Modal>}
     {modal === 'project-edit' && <Modal title="Cambiar nombre" onClose={() => setModal(null)} onSubmit={renameProject}><label className="field-label">Nombre del proyecto<input autoFocus value={projectName} onChange={(event) => setProjectName(event.target.value)} required /></label><button className="primary-action" type="submit">Guardar cambios</button></Modal>}
     {modal === 'chapter' && <Modal title="Nuevo capítulo" onClose={() => setModal(null)} onSubmit={createChapter}><label className="field-label">Nombre del capítulo<input autoFocus value={chapterName} onChange={(event) => setChapterName(event.target.value)} placeholder="Título del capítulo" required /></label><button className="primary-action" type="submit">Crear capítulo</button></Modal>}

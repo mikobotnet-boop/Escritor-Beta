@@ -27,7 +27,28 @@ async function requestResult<T>(storeName: string, mode: IDBTransactionMode, act
     transaction.onerror = () => reject(transaction.error);
   });
 }
+export function newId(): string {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+async function deleteProjectWithChapters(id: string): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(['projects', 'chapters'], 'readwrite');
+    const chapters = transaction.objectStore('chapters');
+    const keys = chapters.index('projectId').getAllKeys(id);
+    keys.onsuccess = () => {
+      for (const key of keys.result) chapters.delete(key);
+      transaction.objectStore('projects').delete(id);
+    };
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onerror = () => { db.close(); reject(transaction.error); };
+    transaction.onabort = () => { db.close(); reject(transaction.error); };
+  });
+}
 export const database = {
+  deleteProjectWithChapters,
   getProjects: () => requestResult<Project[]>('projects', 'readonly', (store) => store.getAll()),
   saveProject: (project: Project) => requestResult<IDBValidKey>('projects', 'readwrite', (store) => store.put(project)),
   deleteProject: (id: string) => requestResult<undefined>('projects', 'readwrite', (store) => store.delete(id)),
