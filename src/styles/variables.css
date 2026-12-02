@@ -1,0 +1,17 @@
+:root {
+  color-scheme: dark;
+  font-family: Roboto, "Segoe UI", sans-serif;
+  background: #101416;
+  color: #b7b9bd;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --bg: #101416;
+  --surface: #1a1e22;
+  --surface-deep: #111518;
+  --text: #b8bbc0;
+  --text-strong: #e0e1e4;
+  --muted: #858a90;
+  --accent: #07577a;
+  --accent-bright: #0b718f;
+  --radius-card: 22px;
+}
