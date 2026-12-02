@@ -4,7 +4,6 @@ const config: CapacitorConfig = {
   appId: 'com.mikobotnet.escritorbeta',
   appName: 'Escritor Beta',
   webDir: 'dist',
-  bundledWebRuntime: false,
 };
 
 export default config;
