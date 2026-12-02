@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Escritor Beta",
+  "short_name": "Escritor Beta",
+  "description": "Tu espacio móvil para organizar y escribir novelas.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101416",
+  "theme_color": "#101416",
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
